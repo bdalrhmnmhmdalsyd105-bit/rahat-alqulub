@@ -1,5 +1,5 @@
 /* راحة القلوب — service worker: app shell + offline audio */
-var SHELL = 'rq-shell-v5';  // bump on every deploy so returning visitors get the new files
+var SHELL = 'rq-shell-v6';  // bump on every deploy so returning visitors get the new files
 var AUDIO = 'rq-audio-v1';
 var SHELL_FILES = [
   './',
@@ -19,7 +19,10 @@ var SHELL_FILES = [
 self.addEventListener('install', function (e) {
   e.waitUntil(
     caches.open(SHELL).then(function (c) {
-      return c.addAll(SHELL_FILES.map(function (u) { return new Request(u, { cache: 'reload' }); }));
+      // add one by one: a single failed file must never block the whole worker
+      return Promise.all(SHELL_FILES.map(function (u) {
+        return c.add(new Request(u, { cache: 'reload' })).catch(function () { return null; });
+      }));
     }).then(function () { return self.skipWaiting(); })
   );
 });
@@ -50,7 +53,12 @@ self.addEventListener('fetch', function (e) {
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).catch(function () {
-        return caches.match('index.html').then(function (r) { return r || caches.match('./'); });
+        return caches.open(SHELL).then(function (c) {
+          return c.match(req, { ignoreSearch: true })
+            .then(function (r) { return r || c.match('index.html'); })
+            .then(function (r) { return r || c.match('./'); })
+            .then(function (r) { return r || offlinePage(); });
+        });
       })
     );
     return;
@@ -111,4 +119,18 @@ async function audioResponse(req) {
       'Accept-Ranges': 'bytes'
     }
   });
+}
+
+/* Shown only if the app shell was never stored (for example the app was
+   installed and opened before it ever finished loading once). */
+function offlinePage() {
+  var html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>راحة القلوب</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;' +
+    'background:#0B1512;color:#F2ECDD;font-family:system-ui,sans-serif;text-align:center;padding:24px}' +
+    'h1{font-size:22px;color:#E4C983;margin:0 0 10px}p{color:#93A69B;line-height:1.8;font-size:14px;margin:0}' +
+    '</style></head><body><div><h1>راحة القلوب</h1>' +
+    '<p>لم يكتمل تحميل التطبيق بعد.<br>افتح التطبيق مرة واحدة مع اتصال بالإنترنت،<br>وسيعمل بعدها دون إنترنت.</p>' +
+    '</div></body></html>';
+  return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }
