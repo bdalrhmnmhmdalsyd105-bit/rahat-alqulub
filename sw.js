@@ -1,5 +1,5 @@
 /* راحة القلوب — service worker: app shell + offline audio */
-var SHELL = 'rq-shell-v7';  // bump on every deploy so returning visitors get the new files
+var SHELL = 'rq-shell-v8';  // bump on every deploy so returning visitors get the new files
 var AUDIO = 'rq-audio-v1';
 var SHELL_FILES = [
   './',
@@ -51,13 +51,17 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
+    // Launch must never wait on the network: an installed app that waits for a
+    // hanging request is exactly what makes Android say "can't open app".
+    // Serve the stored shell immediately, refresh it in the background.
     e.respondWith(
-      fetch(req).catch(function () {
-        return caches.open(SHELL).then(function (c) {
-          return c.match(req, { ignoreSearch: true })
-            .then(function (r) { return r || c.match('index.html'); })
-            .then(function (r) { return r || c.match('./'); })
-            .then(function (r) { return r || offlinePage(); });
+      caches.open(SHELL).then(function (c) {
+        return c.match('index.html').then(function (hit) {
+          var net = fetch(req).then(function (res) {
+            if (res && res.ok && res.type === 'basic') c.put('index.html', res.clone());
+            return res;
+          }).catch(function () { return null; });
+          return hit || net || offlinePage();
         });
       })
     );
