@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>راحة القلوب · استماع للقرآن الكريم</title>
+<meta name="description" content="استمع إلى تلاوات هادئة للقرآن الكريم بصوت القارئ عاقب عزيز. تطبيق خفيف يعمل دون إنترنت بعد أول تشغيل.">
+<meta name="theme-color" content="#0B1512">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="راحة القلوب">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.3">
+          <rect x="8.5" y="8.5" width="15" height="15" rx="2"/>
+          <rect x="8.5" y="8.5" width="15" height="15" rx="2" transform="rotate(45 16 16)"/>
+          <circle cx="16" cy="16" r="2" fill="currentColor" stroke="none"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <h1>راحة القلوب</h1>
+        <p id="brandSub">تلاوات هادئة · محمد صديق المنشاوي</p>
+      </span>
+    </div>
+  </header>
+
+
+  <nav class="channels" aria-label="قنوات راحة القلوب">
+    <a class="chan" href="https://www.youtube.com/@r7_alqolob" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z"/></svg>
+      <span class="chan-text"><span class="chan-name">يوتيوب</span><span class="chan-handle">@r7_alqolob</span></span>
+    </a>
+    <a class="chan" href="https://www.tiktok.com/@gfdgjlxeflo" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.53 2h2.9a5.3 5.3 0 0 0 4.57 4.6v2.9a8.2 8.2 0 0 1-4.5-1.36v6.6a6.1 6.1 0 1 1-6.1-6.1c.28 0 .55.02.82.06v3a3.1 3.1 0 1 0 2.2 2.97V2z"/></svg>
+      <span class="chan-text"><span class="chan-name">تيك توك</span><span class="chan-handle">@gfdgjlxeflo</span></span>
+    </a>
+  </nav>
+
+  <div class="resume" id="resume" hidden>
+    <div class="resume-text">
+      <span class="resume-label">متابعة الاستماع</span>
+      <span class="resume-name" id="resumeName"></span>
+    </div>
+    <button class="resume-btn" id="resumeBtn">متابعة</button>
+  </div>
+
+
+  <div class="reciters" id="reciters" role="tablist" aria-label="اختر القارئ"></div>
+  <p class="rec-note" id="recNote"></p>
+
+  <div class="searchbar">
+    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <input id="q" type="search" inputmode="search" placeholder="ابحث عن سورة أو رقم" autocomplete="off" aria-label="ابحث عن سورة">
+  </div>
+
+  <main>
+    <ul class="list" id="list"></ul>
+    <p class="empty" id="empty" hidden>لا توجد سورة بهذا الاسم</p>
+    <div class="foot">
+      <p>جميع التلاوات بصوت القارئ <strong>عاقب عزيز</strong>، من ويكيميديا كومنز، برخصة <strong>CC0</strong> (ملكية عامة).</p>
+      <p id="missingNote" hidden></p>
+      <button class="link-btn" id="sourcesBtn">المصادر والحقوق</button>
+      <button class="link-btn" id="aboutBtn">عن التطبيق والتثبيت</button>
+    </div>
+  </main>
+</div>
+
+<div class="player" id="player" hidden>
+  <div class="p-head">
+    <div class="p-info">
+      <span class="p-name" id="pName">—</span>
+      <span class="p-sub" id="pSub">عاقب عزيز</span>
+    </div>
+    <button class="icon-btn" id="pCache" aria-label="تحميل السورة للاستماع دون إنترنت"></button>
+  </div>
+  <input class="seek" id="seek" type="range" min="0" max="1000" value="0" step="1" dir="ltr" aria-label="موضع التشغيل">
+  <div class="p-times"><span id="tCur">٠:٠٠</span><span id="tDur">٠:٠٠</span></div>
+  <div class="p-controls">
+    <button class="ctrl" id="prev" aria-label="السورة السابقة">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l8 7-8 7V5z" fill="currentColor"/><rect x="17" y="5" width="2" height="14" rx="1" fill="currentColor"/></svg>
+    </button>
+    <button class="play" id="play" aria-label="تشغيل">
+      <svg id="playIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor"/></svg>
+    </button>
+    <button class="ctrl" id="next" aria-label="السورة التالية">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5 9 12l8 7V5z" fill="currentColor"/><rect x="5" y="5" width="2" height="14" rx="1" fill="currentColor"/></svg>
+    </button>
+  </div>
+</div>
+
+<dialog id="about">
+  <h2>راحة القلوب</h2>
+  <p>تطبيق بسيط للاستماع إلى القرآن الكريم بتلاوات هادئة، يتبع قناة راحة القلوب على يوتيوب.</p>
+  <div class="about-block">
+    <h3>التلاوات</h3>
+    <p>بصوت القارئ عاقب عزيز، مرفوعة على ويكيميديا كومنز برخصة CC0 1.0 (ملكية عامة).</p>
+    <p class="small"><a href="https://commons.wikimedia.org/wiki/Category:Recitations_of_the_Qur%27an_by_Aaqib_Azeez" target="_blank" rel="noopener">مصدر التلاوات على كومنز</a></p>
+  </div>
+  <div class="about-block">
+    <h3>القنوات</h3>
+    <p class="small"><a href="https://www.youtube.com/@r7_alqolob" target="_blank" rel="noopener">يوتيوب: youtube.com/@r7_alqolob</a></p>
+    <p class="small"><a href="https://www.tiktok.com/@gfdgjlxeflo" target="_blank" rel="noopener">تيك توك: tiktok.com/@gfdgjlxeflo</a></p>
+  </div>
+  <div class="about-block">
+    <h3>التثبيت على الشاشة الرئيسية</h3>
+    <p class="small" id="installHelp">افتح قائمة المتصفح واختر «إضافة إلى الشاشة الرئيسية».</p>
+    <button class="resume-btn" id="installBtn" hidden>تثبيت التطبيق</button>
+  </div>
+  <p class="small muted">لا إعلانات ولا تتبّع. السور التي شغّلتها تعمل لاحقًا دون إنترنت.</p>
+  <button class="close" id="closeAbout">إغلاق</button>
+</dialog>
+
+
+<dialog id="sources">
+  <h2>المصادر والحقوق</h2>
+  <p>كل قارئ في التطبيق له مصدره ورخصته، مذكورة هنا صريحة.</p>
+  <div id="sourcesList"></div>
+  <p class="small muted">التلاوات تبقى ملكًا لأصحابها. إذا تحوّل التطبيق إلى منتج تجاري، فقد يطلب أصحاب التلاوات إزالتها.</p>
+  <button class="close" id="closeSources">إغلاق</button>
+</dialog>
+
+<audio id="audio" preload="metadata" playsinline></audio>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
