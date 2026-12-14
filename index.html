@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>راحة القلوب · استماع للقرآن الكريم</title>
-<meta name="description" content="استمع إلى تلاوات هادئة للقرآن الكريم بصوت القارئ عاقب عزيز. تطبيق خفيف يعمل دون إنترنت بعد أول تشغيل.">
+<meta name="description" content="استمع إلى القرآن الكريم بتلاوات محمد صديق المنشاوي وعبد الباسط عبد الصمد وعاقب عزيز. تطبيق خفيف يُثبَّت على الشاشة الرئيسية ويعمل دون إنترنت.">
 <meta name="theme-color" content="#0B1512">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192">
@@ -63,6 +63,10 @@
   </div>
 
   <main>
+    <div class="bulkrow">
+      <button class="bulk" id="bulkBtn" type="button">نزّل السور كلها</button>
+      <span class="bulk-size" id="bulkSize"></span>
+    </div>
     <ul class="list" id="list"></ul>
     <p class="empty" id="empty" hidden>لا توجد سورة بهذا الاسم</p>
     <div class="foot">
@@ -72,6 +76,14 @@
       <button class="link-btn" id="aboutBtn">عن التطبيق والتثبيت</button>
     </div>
   </main>
+</div>
+
+<div class="dlbar" id="dlbar" hidden>
+  <div class="dlbar-head">
+    <span id="dlText">جارٍ الحفظ…</span>
+    <button class="dlbar-cancel" id="dlCancel" type="button">إلغاء</button>
+  </div>
+  <div class="dlbar-track"><div class="dlbar-fill" id="dlFill"></div></div>
 </div>
 
 <div class="player" id="player" hidden>
@@ -109,6 +121,12 @@
     <h3>القنوات</h3>
     <p class="small"><a href="https://www.youtube.com/@r7_alqolob" target="_blank" rel="noopener">يوتيوب: youtube.com/@r7_alqolob</a></p>
     <p class="small"><a href="https://www.tiktok.com/@gfdgjlxeflo" target="_blank" rel="noopener">تيك توك: tiktok.com/@gfdgjlxeflo</a></p>
+  </div>
+  <div class="about-block">
+    <h3>الاستماع دون إنترنت</h3>
+    <p class="small">يحفظ التطبيق السور تلقائيًا في الخلفية عندما يكون الاتصال غير مقيد، حتى تعمل لاحقًا بلا شبكة.</p>
+    <label class="switch"><input type="checkbox" id="autoToggle" checked> <span>الحفظ التلقائي</span></label>
+    <p class="small muted" id="autoNote"></p>
   </div>
   <div class="about-block">
     <h3>التثبيت على الشاشة الرئيسية</h3>

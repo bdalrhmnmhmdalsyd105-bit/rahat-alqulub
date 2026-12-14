@@ -88,6 +88,7 @@
     try { localStorage.setItem('rq.rec', id); } catch (e) {}
     paintPicker();
     render(filter($('#q').value));
+    updateBulk();
     if (!silent) toast(r.name);
   }
 
@@ -157,6 +158,7 @@
     var r = reciterById(useRid);
     cur = { rid: useRid, i: i, list: list, item: item };
     playerEl.hidden = false;
+    document.body.classList.add('player-on');
     requestAnimationFrame(function () { playerEl.classList.add('on'); });
     $('#pName').textContent = item.ar;
     $('#pSub').textContent = r.name + ' · ' + ar(item.n) + ' · ' + (item.place === 'madinah' ? 'مدنية' : 'مكية');
@@ -231,6 +233,7 @@
   function markCached(key, n) {
     cachedKeys.add(key);
     if (key.indexOf(rid + ':') === 0) paint(n);
+    if (typeof updateBulk === 'function') updateBulk();
   }
 
   function cacheSurah(item, reciterId, onProgress) {
@@ -355,6 +358,126 @@
     paintPlayerCache();
   }
 
+
+  /* ---------------- offline queue ---------------- */
+  var AUTO_BUDGET = 300 * 1024 * 1024;   // how much automatic saving may use
+  var q = { items: [], busy: false, cancel: false, done: 0, total: 0 };
+
+  function fmtSize(bytes) {
+    if (!bytes) return '';
+    var mb = bytes / 1048576;
+    return mb >= 1024 ? ar((mb / 1024).toFixed(1)) + ' جيجا' : ar(Math.round(mb)) + ' ميجا';
+  }
+  function autoEnabled() {
+    try { return localStorage.getItem('rq.auto') !== '0'; } catch (e) { return true; }
+  }
+  function netLooksFree() {
+    var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (!c) return true;
+    if (c.saveData) return false;
+    if (c.type && c.type !== 'wifi' && c.type !== 'ethernet' && c.type !== 'unknown') return false;
+    if (c.effectiveType && /^(slow-)?2g$/.test(c.effectiveType)) return false;
+    return true;
+  }
+  async function freeSpace() {
+    if (!navigator.storage || !navigator.storage.estimate) return AUTO_BUDGET;
+    try {
+      var est = await navigator.storage.estimate();
+      if (!est.quota) return AUTO_BUDGET;
+      return Math.max(0, (est.quota - (est.usage || 0)) * 0.5);
+    } catch (e) { return AUTO_BUDGET; }
+  }
+  function missingSurahs() {
+    return catalog.filter(function (s) { return !cachedKeys.has(rid + ':' + s.n); });
+  }
+  function updateBulk() {
+    var miss = missingSurahs();
+    var bytes = miss.reduce(function (a, s) { return a + (s.bytes || 0); }, 0);
+    var btn = $('#bulkBtn'), note = $('#bulkSize');
+    if (!miss.length) {
+      btn.hidden = true;
+      note.textContent = 'كل سور هذا القارئ محفوظة على الجهاز';
+      return;
+    }
+    btn.hidden = false;
+    btn.textContent = 'نزّل السور كلها';
+    note.textContent = fmtSize(bytes) + ' · ' + ar(miss.length) + ' سورة غير محفوظة';
+  }
+
+  function paintBar(fileFrac) {
+    var overall = q.total ? (q.done + (fileFrac || 0)) / q.total : 0;
+    $('#dlFill').style.width = Math.round(overall * 100) + '%';
+    $('#dlText').textContent = 'جارٍ الحفظ للاستماع دون إنترنت · ' + ar(Math.min(q.done + 1, q.total)) +
+      ' / ' + ar(q.total) + ' · ' + ar(Math.round(overall * 100)) + '٪';
+  }
+
+  async function runQueue() {
+    if (q.busy || !q.items.length) return;
+    q.busy = true;
+    q.cancel = false;
+    q.done = 0;
+    q.total = q.items.length;
+    $('#dlbar').hidden = false;
+    paintBar(0);
+    for (var i = 0; i < q.items.length; i++) {
+      if (q.cancel) break;
+      var job = q.items[i];
+      if (!navigator.onLine) { toast('انقطع الاتصال — توقّف الحفظ'); break; }
+      try {
+        await cacheSurah(job.surah, job.rid, function (f) { paintBar(f); });
+      } catch (e) {
+        toast(e.message === 'المساحة غير كافية' ? 'لا توجد مساحة كافية على الجهاز' : 'توقّف الحفظ');
+        break;
+      }
+      q.done++;
+      paintBar(0);
+      if (job.rid === rid) paint(job.n);
+    }
+    q.busy = false;
+    $('#dlbar').hidden = true;
+    updateBulk();
+    paintPlayerCache();
+    if (!q.cancel && q.done === q.total && q.total > 0) toast('تم حفظ السور — تعمل الآن دون إنترنت');
+  }
+
+  async function startBulk(manual) {
+    if (q.busy) { toast('هناك حفظ جارٍ بالفعل'); return; }
+    var miss = missingSurahs();
+    if (!miss.length) { toast('كل السور محفوظة بالفعل'); return; }
+    var bytes = miss.reduce(function (a, s) { return a + (s.bytes || 0); }, 0);
+    var space = await freeSpace();
+    if (manual) {
+      var msg = 'سيتم حفظ ' + ar(miss.length) + ' سورة بحجم ' + fmtSize(bytes) + ' على هذا الجهاز.';
+      if (bytes > space) msg += '\nالمساحة المتاحة قد لا تكفي؛ سيُحفظ ما يكفي فقط.';
+      msg += '\nهل تريد المتابعة؟';
+      if (!confirm(msg)) return;
+    } else {
+      if (!netLooksFree()) return;
+      var budget = Math.min(AUTO_BUDGET, space);
+      var bySize = miss.slice().sort(function (a, b) { return (a.bytes || 0) - (b.bytes || 0); });
+      var picked = [], acc = 0;
+      for (var i = 0; i < bySize.length; i++) {
+        if (acc + (bySize[i].bytes || 0) > budget) break;
+        picked.push(bySize[i]);
+        acc += bySize[i].bytes || 0;
+      }
+      if (!picked.length) return;
+      q.items = picked.map(function (s) { return { rid: rid, n: s.n, surah: s }; });
+      runQueue();
+      return;
+    }
+    q.items = miss.map(function (s) { return { rid: rid, n: s.n, surah: s }; });
+    runQueue();
+  }
+
+  function scheduleAuto() {
+    clearTimeout(scheduleAuto._t);
+    scheduleAuto._t = setTimeout(function () {
+      if (!autoEnabled() || q.busy || !navigator.onLine) return;
+      startBulk(false);
+    }, 7000);
+  }
+
   /* ---------------- events ---------------- */
   listEl.addEventListener('click', function (e) {
     var dl = e.target.closest('[data-dl]');
@@ -425,6 +548,9 @@
     if (audio.duration) audio.currentTime = (seekEl.value / 1000) * audio.duration;
   });
 
+  $('#bulkBtn').addEventListener('click', function () { startBulk(true); });
+  $('#dlCancel').addEventListener('click', function () { q.cancel = true; toast('تم إيقاف الحفظ'); });
+
   $('#q').addEventListener('input', function (e) {
     render(filter(e.target.value));
     if (cur.i > -1) paintAll();
@@ -432,7 +558,7 @@
 
   window.addEventListener('pagehide', function () { saveLast(true); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) saveLast(true); });
-  window.addEventListener('online', function () { toast('عاد الاتصال'); });
+  window.addEventListener('online', function () { toast('عاد الاتصال'); scheduleAuto(); });
   window.addEventListener('offline', function () { toast('أنت غير متصل — السور المحفوظة تعمل'); });
 
   /* ---------------- dialogs ---------------- */
@@ -453,6 +579,20 @@
     sources.showModal();
   });
   $('#closeSources').addEventListener('click', function () { sources.close(); });
+
+  var autoToggle = $('#autoToggle');
+  if (autoToggle) {
+    autoToggle.checked = autoEnabled();
+    autoToggle.addEventListener('change', function () {
+      try { localStorage.setItem('rq.auto', autoToggle.checked ? '1' : '0'); } catch (e) {}
+      if (autoToggle.checked) { toast('سيُحفظ تلقائيًا على الشبكات غير المقيدة'); scheduleAuto(); }
+      else toast('تم إيقاف الحفظ التلقائي');
+    });
+    var c = navigator.connection || {};
+    $('#autoNote').textContent = c.saveData
+      ? 'وضع توفير البيانات مفعّل، لذلك لا يُحفظ شيء تلقائيًا الآن.'
+      : 'يبدأ بعد ثوانٍ من الفتح، على الشبكات غير المقيدة فقط.';
+  }
 
   var deferred = null;
   window.addEventListener('beforeinstallprompt', function (e) {
@@ -505,7 +645,7 @@
     for (var i = 0; i < reciters.length; i++) if (reciters[i]["default"]) fallback = reciters[i].id;
     setReciter(saved && reciterById(saved) ? saved : fallback, true);
     showResume();
-    scanCache();
+    scanCache().then(function () { updateBulk(); scheduleAuto(); });
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   }).catch(function () { toast('تعذّر تحميل قائمة السور'); });
 

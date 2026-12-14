@@ -1,5 +1,5 @@
 /* راحة القلوب — service worker: app shell + offline audio */
-var SHELL = 'rq-shell-v3';
+var SHELL = 'rq-shell-v4';  // bump on every deploy so returning visitors get the new files
 var AUDIO = 'rq-audio-v1';
 var SHELL_FILES = [
   './',
