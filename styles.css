@@ -240,6 +240,7 @@ body.player-on .dlbar{bottom:calc(var(--player-h) + env(safe-area-inset-bottom))
 body.player-on .toast{bottom:calc(var(--player-h) + 74px + env(safe-area-inset-bottom))}
 
 /* ---------- dialog / toast ---------- */
+.credit{margin-top:2px!important;letter-spacing:.2px}
 dialog{
   max-width:440px;width:calc(100% - 32px);
   background:var(--surface-2);color:var(--text);border:1px solid var(--line);
