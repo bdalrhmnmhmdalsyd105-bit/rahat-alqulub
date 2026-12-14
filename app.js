@@ -470,12 +470,26 @@
     runQueue();
   }
 
-  function scheduleAuto() {
-    clearTimeout(scheduleAuto._t);
-    scheduleAuto._t = setTimeout(function () {
-      if (!autoEnabled() || q.busy || !navigator.onLine) return;
-      startBulk(false);
-    }, 7000);
+  function askedBefore() {
+    try { return localStorage.getItem('rq.offlineAsked'); } catch (e) { return 'yes'; }
+  }
+  function askAboutOffline() {
+    if (askedBefore()) return;
+    if (q.busy) return;
+    var miss = missingSurahs();
+    if (!miss.length) return;
+    // show exactly what one tap would fetch: smallest first, within the budget
+    var bySize = miss.slice().sort(function (a, b) { return (a.bytes || 0) - (b.bytes || 0); });
+    var picked = [], acc = 0;
+    for (var i = 0; i < bySize.length; i++) {
+      if (acc + (bySize[i].bytes || 0) > AUTO_BUDGET) break;
+      picked.push(bySize[i]);
+      acc += bySize[i].bytes || 0;
+    }
+    if (!picked.length) return;
+    $('#askSub').textContent = 'سيُحمَّل ' + ar(picked.length) + ' سورة بحجم ' + fmtSize(acc) +
+      '، ثم تكمل بقية السور وقتما تشاء. لن يبدأ أي تحميل قبل موافقتك.';
+    $('#askCard').hidden = false;
   }
 
   /* ---------------- events ---------------- */
@@ -549,6 +563,16 @@
   });
 
   $('#bulkBtn').addEventListener('click', function () { startBulk(true); });
+  $('#askYes').addEventListener('click', function () {
+    try { localStorage.setItem('rq.offlineAsked', 'yes'); } catch (e) {}
+    $('#askCard').hidden = true;
+    startBulk(false);
+  });
+  $('#askNo').addEventListener('click', function () {
+    try { localStorage.setItem('rq.offlineAsked', 'no'); } catch (e) {}
+    $('#askCard').hidden = true;
+    toast('لن يُحمَّل شيء. يمكنك التحميل لاحقًا من زر «نزّل السور كلها»');
+  });
   $('#dlCancel').addEventListener('click', function () { q.cancel = true; toast('تم إيقاف الحفظ'); });
 
   $('#q').addEventListener('input', function (e) {
@@ -558,7 +582,7 @@
 
   window.addEventListener('pagehide', function () { saveLast(true); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) saveLast(true); });
-  window.addEventListener('online', function () { toast('عاد الاتصال'); scheduleAuto(); });
+  window.addEventListener('online', function () { toast('عاد الاتصال'); });
   window.addEventListener('offline', function () { toast('أنت غير متصل — السور المحفوظة تعمل'); });
 
   /* ---------------- dialogs ---------------- */
@@ -580,19 +604,10 @@
   });
   $('#closeSources').addEventListener('click', function () { sources.close(); });
 
-  var autoToggle = $('#autoToggle');
-  if (autoToggle) {
-    autoToggle.checked = autoEnabled();
-    autoToggle.addEventListener('change', function () {
-      try { localStorage.setItem('rq.auto', autoToggle.checked ? '1' : '0'); } catch (e) {}
-      if (autoToggle.checked) { toast('سيُحفظ تلقائيًا على الشبكات غير المقيدة'); scheduleAuto(); }
-      else toast('تم إيقاف الحفظ التلقائي');
-    });
-    var c = navigator.connection || {};
-    $('#autoNote').textContent = c.saveData
-      ? 'وضع توفير البيانات مفعّل، لذلك لا يُحفظ شيء تلقائيًا الآن.'
-      : 'يبدأ بعد ثوانٍ من الفتح، على الشبكات غير المقيدة فقط.';
-  }
+  var c = navigator.connection || {};
+  $('#autoNote').textContent = c.saveData
+    ? 'وضع توفير البيانات مفعّل على جهازك؛ التحميل لا يبدأ إلا بضغطك.'
+    : 'الحجم الكامل كبير، ولذلك يُقترح في البداية أصغر السور أولًا.';
 
   var deferred = null;
   window.addEventListener('beforeinstallprompt', function (e) {
@@ -645,7 +660,7 @@
     for (var i = 0; i < reciters.length; i++) if (reciters[i]["default"]) fallback = reciters[i].id;
     setReciter(saved && reciterById(saved) ? saved : fallback, true);
     showResume();
-    scanCache().then(function () { updateBulk(); scheduleAuto(); });
+    scanCache().then(function () { updateBulk(); setTimeout(askAboutOffline, 1200); });
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   }).catch(function () { toast('تعذّر تحميل قائمة السور'); });
 

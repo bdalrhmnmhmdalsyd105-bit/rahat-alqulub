@@ -63,6 +63,14 @@
   </div>
 
   <main>
+    <div class="askcard" id="askCard" hidden>
+      <p class="ask-title">تحميل السور للاستخدام بدون إنترنت؟</p>
+      <p class="ask-sub" id="askSub"></p>
+      <div class="ask-actions">
+        <button class="ask-yes" id="askYes" type="button">تحميل</button>
+        <button class="ask-no" id="askNo" type="button">لا، شكرًا</button>
+      </div>
+    </div>
     <div class="bulkrow">
       <button class="bulk" id="bulkBtn" type="button">نزّل السور كلها</button>
       <span class="bulk-size" id="bulkSize"></span>
@@ -125,8 +133,7 @@
   </div>
   <div class="about-block">
     <h3>الاستماع دون إنترنت</h3>
-    <p class="small">يحفظ التطبيق السور تلقائيًا في الخلفية عندما يكون الاتصال غير مقيد، حتى تعمل لاحقًا بلا شبكة.</p>
-    <label class="switch"><input type="checkbox" id="autoToggle" checked> <span>الحفظ التلقائي</span></label>
+    <p class="small">لا يحمّل التطبيق شيئًا من تلقاء نفسه. استخدم زر «نزّل السور كلها» أعلى القائمة، أو سهم التحميل بجانب أي سورة، وستعمل بعدها بلا شبكة.</p>
     <p class="small muted" id="autoNote"></p>
   </div>
   <div class="about-block">
