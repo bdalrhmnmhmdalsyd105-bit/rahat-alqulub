@@ -359,6 +359,37 @@
   }
 
 
+
+  /* ---------------- analytics (GoatCounter) ----------------
+     No cookies, no personal data, no cross-site tracking.
+     One pageview per app open, plus one play event per surah per session. */
+  var GC_CODE = 'rahat-alqulub';
+  function analyticsOn() {
+    if (!GC_CODE) return false;
+    if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.msDoNotTrack === '1') return false;
+    return true;
+  }
+  function analyticsInit() {
+    if (!analyticsOn()) return;
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://gc.zgo.at/count.js';
+    s.setAttribute('data-goatcounter', 'https://' + GC_CODE + '.goatcounter.com/count');
+    document.head.appendChild(s);
+  }
+  function track(name) {
+    if (!analyticsOn()) return;
+    try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: name, event: true }); } catch (e) {}
+  }
+  function trackPlayOnce() {
+    if (!cur || !cur.item) return;
+    var n = cur.item.n;
+    var key = 'rq.p.' + n;
+    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { return; }
+    var slug = String(cur.item.en || '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    track('play/' + n + (slug ? '-' + slug : ''));
+  }
+
   /* ---------------- offline queue ---------------- */
   var AUTO_BUDGET = 300 * 1024 * 1024;   // how much automatic saving may use
   var q = { items: [], busy: false, cancel: false, done: 0, total: 0 };
@@ -535,6 +566,7 @@
   });
   audio.addEventListener('playing', function () {
     $('#play').classList.remove('loading');
+    trackPlayOnce();
     if (!cur.item) return;
     var item = cur.item;
     if (!cachedKeys.has(cur.rid + ':' + item.n) && item.bytes <= AUTO_CACHE_MAX && 'caches' in window) {
@@ -650,6 +682,8 @@
       });
     } catch (e) {}
   }
+
+  analyticsInit();
 
   fetch('catalog.json').then(function (r) { return r.json(); }).then(function (data) {
     reciters = data.reciters;
